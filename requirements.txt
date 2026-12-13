@@ -1,0 +1,6 @@
+# Install the CUDA build of torch/torchaudio separately afterwards (see README).
+chatterbox-tts
+setuptools<81        # perth (Chatterbox's watermarker) still needs pkg_resources
+pymupdf
+soundfile
+numpy

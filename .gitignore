@@ -1,0 +1,10 @@
+# voices, lecture material and generated output stay local
+voices/
+*.wav
+*.mp3
+*.mp4
+*.pdf
+*/segs/
+*/slides/
+*_script/
+__pycache__/

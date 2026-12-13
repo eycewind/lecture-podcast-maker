@@ -1,0 +1,159 @@
+# series: Neurons from Scratch
+# title: CS320 Week 4 - Activation, Loss and Cost Functions
+# course: CS320 Artificial Neural Networks and Deep Learning, NUST. Slides by Dr. Sadia Shakil
+# voice S: voices/host_a.wav
+# voice A: voices/host_b.wav
+# pitch S: 1.0
+# pitch A: 1.0
+# credit: Lecture slides by Dr. Sadia Shakil, NUST
+# credit: Voices are AI clones of LibriVox public-domain recordings: "Clover" by Susan Coolidge, read by READER NAME; "The Art of War" by Sun Tzu, read by READER NAME
+#
+# Format: [slide N | chapter title] switches the slide. "S:" is Sara, the learner. "A:" is Adam, the instructor.
+# Optional style tag after the speaker: S[lively]: or A[expressive]:  (default is neutral)
+
+[slide 1 | Introduction]
+S: Welcome back to Neurons from Scratch. I'm Sara.
+A: And I'm Adam. This is week four of CS320, Artificial Neural Networks and Deep Learning, with slides by Doctor Sadia Shakil. Last time we built a neuron, stacked neurons into networks, and met activation functions and gradient descent.
+S: So what's new this week?
+[slide 2 | Lecture contents]
+A: Two big things. First, a closer look at activation functions: what makes a good one, and how to pick. Second, the real star of this lecture: loss and cost functions. Those are how a network measures its own mistakes. We'll finish with how that measurement drives gradient descent.
+
+[slide 3 | The full training loop]
+S: Before we dive in, can you give me the big picture again? I want to see where everything fits.
+A: Good idea, and that's exactly what the flow diagram on screen shows. Training has three stages that repeat. Stage one is the forward pass. An input vector x goes in, each layer computes a weighted sum, z equals W times the input plus b, and then applies an activation function g. The last layer gives the prediction, y hat.
+S: Stage two?
+A: Compute the loss. We compare y hat with the true target y, using a loss function. For regression that might be mean squared error, mean absolute error, or Huber loss. For classification it's usually cross-entropy. The result is one number: how wrong we were.
+S: And stage three is learning.
+A: The backward pass. Using the chain rule, we work out how much each weight and bias contributed to that error. That's backpropagation. Then gradient descent nudges every parameter: W becomes W minus eta times the gradient. Repeat over the whole dataset, many times, and the loss goes down. Once training is done, we freeze the weights and use the model on new data. That's called inference.
+S[lively]: So today is basically the middle box. How do we measure "wrong"?
+A: Exactly. But first, a quick recap of activations.
+
+[slide 4 | Recap: desirable properties of activations]
+[slide 5]
+A: The slide lists five properties we'd like an activation function to have. Number one: nonlinearity. Without it, stacking layers collapses into a single linear layer, and the network can only draw straight boundaries.
+S: Right, that was the proof from last week. Two linear layers multiply out into one.
+A: Number two: differentiability. Gradient descent needs derivatives to know which way to adjust. In practice, differentiable almost everywhere is good enough. ReLU has a kink at zero, and that's fine.
+S: Three?
+A: Cheap to compute. A big network evaluates its activation billions of times, so a simple function like ReLU, which is just max of zero and z, really pays off. Four: zero-centered. Tanh gives outputs between minus one and one, balanced around zero. Sigmoid only gives positive outputs, and that can make the next layer's updates zig-zag. And five: non-saturating. The derivative shouldn't collapse to nearly zero, or learning stalls.
+S: And the takeaway at the bottom says no single activation is perfect.
+A: Right. ReLU doesn't saturate, but it isn't zero-centered. Tanh is zero-centered, but it saturates. Every choice is a trade-off.
+
+[slide 6 | Classical activations: step, sigmoid, tanh]
+S: Next slide is the classic three. Step, sigmoid and tanh.
+A: Step is a hard threshold: one if z is at least zero, otherwise zero. Its derivative is zero everywhere except at zero, where it's undefined. So it's great for understanding the perceptron, and useless for gradient-based training.
+S: Because a zero derivative gives zero learning signal.
+A: Exactly. Sigmoid squashes into the range zero to one, with derivative sigma times one minus sigma. Good for binary outputs, but it saturates at the extremes, so the slide says avoid it in hidden layers. Tanh ranges from minus one to one, and its derivative is one minus tanh squared. It's zero-centered, still saturates, and is still used in hidden layers in some models, recurrent networks for example.
+
+[slide 7 | Modern activations: ReLU family and GELU]
+S: Then the modern ones.
+A: ReLU: max of zero and z. Derivative one for positive z, zero for negative. Cheap, no saturation on the positive side, and it gives sparse activations. The risk is dead units, neurons stuck at zero.
+S: And Leaky ReLU fixes that with a small slope on the negative side.
+A: Right: max of alpha z and z, with alpha small, like zero point zero one. So the derivative on the negative side is alpha instead of zero, and the gradient stays alive. E L U uses a smooth exponential curve on the negative side, alpha times e to the z minus one. And GELU is z times capital phi of z, where phi is the cumulative normal distribution. It's a smooth ReLU, and it's the standard in transformers.
+
+[slide 8 | Softmax and output choices]
+S: Then softmax, and the table for choosing an output activation.
+A: Softmax takes raw scores, called logits, and turns them into probabilities that are all positive and add up to one. It's for multiclass problems, where exactly one class is right. One small note on the example: the probabilities shown there add up to a bit more than one. With scores two, zero point five and one point two, the actual values are about zero point six zero for cat, zero point one three for dog, and zero point two seven for car. Same winner, though.
+S: And the table?
+A: Match the output to what you're predicting. Regression: a linear output, with mean squared error, mean absolute error, or Huber. Binary classification: sigmoid with binary cross-entropy. Multiclass: softmax with categorical cross-entropy. Multilabel, where several labels can be true at once: one sigmoid per label, each with binary cross-entropy. The rule at the bottom of the slide is the key: choose the activation and the loss together.
+
+[slide 9 | Saturation and gradient flow]
+S: This next one is about saturation and gradient flow. We covered that last time, right?
+A: We did, so just the key sentence: the derivative of the activation controls how much error signal passes backward. Flat curve, tiny derivative, weak learning signal. Sigmoid and tanh go flat at the extremes. ReLU goes flat on the negative side, which is where dead units come from. So the activation you choose affects how well the network trains, not just the shape of its output.
+
+[slide 10 | Universal approximation theorem]
+S: And the universal approximation theorem shows up again.
+A: Briefly: a network with a nonlinear activation can approximate a very wide range of continuous functions, given enough neurons. But it doesn't guarantee easy training, good generalization, or a practical network size. Being able to represent something isn't the same as learning it.
+
+[slide 11 | Revision table]
+S: Then there's a one-slide revision table. That's handy.
+A: It's a great slide to screenshot before an exam. Every activation, its equation, its derivative, and what it's for. One entry is new: softmax's derivative is written as a Jacobian, g i times, delta i j minus g j.
+S[lively]: Okay, that one sounds scary.
+A: It's less scary than it looks. Because softmax outputs depend on all the inputs together, the derivative is a whole matrix. Delta i j is just one when i equals j and zero otherwise. So raising one class's score raises its own probability and lowers all the others. Remember that, because it comes back in a few minutes, and it simplifies beautifully.
+
+[slide 12 | Loss and cost functions]
+[slide 13]
+S: Now the main event. Loss and cost functions.
+A: The roadmap slide shows the plan. First, the difference between loss and cost. The loss is the error on a single example. The cost is the average loss over the whole dataset, and that's what training minimizes. Then regression losses, then classification losses, a bit on why logarithms appear, and finally matching losses to outputs. The core question, as the slide puts it: which loss gives the right learning signal for this task?
+
+[slide 14 | Cost surface intuition]
+S: This next slide is the pretty one, the 3D bowl.
+A: The left plot shows cost as a surface over two parameters, a weight and a bias. Every point on the floor is one possible model, and the height is how bad it is. Training is a search for the lowest point. The right plot shows the same bowl from above, as contour lines, with the path gradient descent takes: a sequence of orange steps, curving down toward the star.
+S: And the sentence at the bottom is important.
+A: Very. Gradient descent never sees the whole surface. It only knows the local slope where it's standing, like walking downhill in thick fog. It takes a small step, checks the slope again, and repeats. Real networks have millions of parameters, not two, but the idea is the same.
+
+[slide 15 | Regression losses]
+S: Okay, regression losses. The plot shows three curves.
+A: In regression we predict a number, like a price or a temperature. The error is e, which is y minus y hat. The blue curve is mean squared error, e squared. It grows quadratically, so it punishes big errors very hard. The orange V is mean absolute error, the absolute value of e. It grows linearly, so one wild outlier can't dominate. And the green one, Huber, is a hybrid: curved like the squared error near zero, straight like the absolute error further out.
+S: So which one is best?
+A: It depends on your data, and on how much you care about big mistakes. That's the theme of this whole section.
+
+[slide 16 | Mean squared error and RMSE]
+S: Next up, mean squared error in detail.
+A: MSE is one over n, times the sum of y i minus y hat i, squared. RMSE is just its square root, which puts the error back in the same units as the target. If you're predicting house prices in rupees, RMSE is in rupees, not rupees squared.
+S: And the derivative?
+A: If we write the loss as one half times, y minus y hat, squared, the derivative with respect to y hat is simply y hat minus y. The half is there to cancel the two that comes down from the square. Look at the derivative plot: it's a straight line. The bigger the error, the bigger the correction. Small errors get gentle nudges, big errors get big shoves.
+
+[slide 17 | Mean absolute error]
+S: And mean absolute error?
+A: One over n, times the sum of the absolute values of y i minus y hat i. Its derivative is plus one if the prediction is too high, and minus one if it's too low. The derivative plot is a step. Every error, big or small, gets the same size push.
+S: And at exactly zero?
+A: The V has a sharp point there, so the derivative is undefined. In practice we use what's called a subgradient, basically picking a value in between, and it works fine.
+
+[slide 18 | MSE vs MAE]
+S: Then the slide comparing the two. That little table makes it click.
+A: It really does. An error of one: both give one. Error of two: absolute gives two, squared gives four. Error of ten: absolute gives ten, squared gives a hundred. So with MSE, a single big mistake can outweigh dozens of small ones.
+S: So why not always use MAE, to be safe?
+A: Because MAE's push is always the same size. Near the optimum, where the errors are small, it keeps pushing just as hard, so it can overshoot and wobble. MSE's push shrinks as the error shrinks, so it settles in smoothly. MSE: smooth optimization, but sensitive to outliers. MAE: robust to outliers, but rougher optimization.
+
+[slide 19 | Huber loss]
+S[lively]: And Huber gets the best of both!
+A: That's the idea. Huber loss is one half e squared when the error is within some threshold delta, and delta times, the absolute error minus half delta, beyond it. Small errors are treated like MSE, smooth and gentle. Large errors are treated like MAE, so outliers can't take over. Delta sets where the switch happens.
+S: The slide asks a question in red: why should the output neuron be linear for these regression losses?
+A: Because a regression target can be any number. A house price might be fifty million. If you put a sigmoid on the output, the network can only predict values between zero and one, and near the edges it saturates, so learning slows down too. A linear output, meaning no activation at all, can produce any value, which is what we want.
+
+[slide 20 | Choosing a regression loss]
+S: Now the table for choosing a regression loss.
+A: If large errors are very costly, say a medical dose, use MSE or RMSE. If your data has outliers, like a sensor that sometimes glitches, use MAE or Huber. If you want smooth gradients near zero, MSE or Huber. If you want an error you can explain in the target's own units, RMSE or MAE. And if you're unsure, try both MSE and Huber and compare them on validation data. As the slide says, there is no universally best loss.
+
+[slide 21 | Binary cross-entropy]
+S: Now classification. Binary cross-entropy.
+A: For yes-or-no problems. The output is a sigmoid, y hat equals sigma of z, which we read as the probability of class one. The loss is minus, the quantity y times log y hat, plus, one minus y, times log of one minus y hat.
+S: And the plot shows two curves shooting up.
+A: Blue is when the true answer is one. As your predicted probability goes toward zero, the loss shoots up toward infinity. Orange is the mirror image, for a true answer of zero. Being confidently wrong is punished brutally.
+S: The red question again: why is BCE paired with sigmoid?
+A: Look at the green box: the derivative of the loss with respect to z, the raw score before the sigmoid, is just y hat minus y. The sigmoid's derivative and the log's derivative cancel out. That matters because, remember, sigmoid saturates. With squared error, a saturated sigmoid that's confidently wrong would barely learn. With cross-entropy, that cancellation means the gradient is simply how wrong you are. There's a deeper reason too: minimizing cross-entropy is the same as maximizing the likelihood of the data, which is the statistically principled thing to do. That's why logarithms show up.
+
+[slide 22 | BCE numerical example]
+S: Then a numerical example. Let me read it. True label one, prediction zero point nine. Loss is minus log of zero point nine, which is zero point one zero five.
+A: Correct and confident, so tiny loss.
+S: True label one, prediction zero point one. Loss is minus log of zero point one, which is two point three zero three.
+A: Wrong and confident, so about twenty-two times bigger. The last two rows are the mirror image for a true label of zero. Cross-entropy is small when you give high probability to the true class, and large when you're confidently wrong.
+
+[slide 23 | Categorical cross-entropy and softmax]
+S: And for more than two classes, categorical cross-entropy.
+A: The loss is minus the sum over classes of y k times log y hat k. Since the true label is one-hot, all zeros except a one at the correct class, everything drops out except one term. The loss is just minus the log of the probability you gave the correct class.
+S: And the bar chart here has four classes, cat, dog, car and bird, and these do add up to one.
+A: They do, nicely. And the red question again: why softmax? Same story as before. The derivative of the loss with respect to each logit is y hat k minus y k. Remember that scary Jacobian? Combined with cross-entropy, it collapses into this simple expression. Prediction minus truth.
+
+[slide 24 | CCE worked example]
+S: Then a one-hot example. The true class is dog. The predictions are zero point two for cat, zero point seven for dog, and zero point one for car.
+A: The loss is minus log of zero point seven, about zero point three five seven. Now the gradient: y hat minus y is zero point two, minus zero point three, and zero point one.
+S[lively]: So dog, the correct class, gets a negative gradient.
+A: And gradient descent moves opposite to the gradient, so it pushes dog's score up, and pushes cat's and car's scores down, each in proportion to how much probability they wrongly took. It's a very intuitive learning signal.
+
+[slide 25 | Matching output activation to loss]
+S: Next is the master table, matching output activations to losses.
+A: Four rows we know. Regression: linear output, MSE, MAE or Huber, giving a continuous value. Binary: sigmoid with BCE, giving the probability that y is one. Multiclass: softmax with categorical cross-entropy, giving a distribution over classes. Multilabel: a sigmoid per label with BCE. And one new row: margin classification, with a linear score and hinge loss.
+S: Hinge loss is new to me.
+A: It's the loss behind support vector machines. Labels are plus one and minus one, and the loss is max of zero and, one minus the label times the score. If the prediction is on the right side with a comfortable margin, the loss is zero. Otherwise it grows linearly. It cares about being confidently right, not about probabilities. And the warning at the bottom: the wrong pairing gives restricted predictions, unstable gradients, or a loss that doesn't reflect the task.
+
+[slide 26 | Common mistakes to avoid]
+S: And finally, common mistakes.
+A: Five of them. One: using softmax for multilabel tasks. Softmax makes the classes compete, because the probabilities must add to one. But a photo can contain a dog and a car at the same time, so use independent sigmoids. Two: using sigmoid for unconstrained regression. It caps the output between zero and one. Three: using MSE for classification by default. Cross-entropy gives a much better gradient for probabilities.
+S: Four?
+A: Ignoring outliers in regression. MSE can be dominated by a few extreme points, so consider MAE or Huber. And five: only looking at the training loss. A falling training loss can hide overfitting, so always check validation metrics.
+
+[slide 27 | Wrap-up and references]
+S: Let me try to sum it up. Activations: nonlinear, differentiable, cheap, ideally non-saturating, with ReLU-style ones in hidden layers. Losses: MSE when big errors matter, MAE when outliers are a problem, Huber for a bit of both, and cross-entropy for classification.
+A: And the best part: pair sigmoid with binary cross-entropy, or softmax with categorical cross-entropy, and the gradient becomes simply prediction minus truth. The references are on screen: Prince, Bishop and Bishop, Goodfellow and colleagues, Nielsen's free online book, and the PyTorch documentation for the loss functions.
+S: Thanks for learning with us on Neurons from Scratch. See you next time.
